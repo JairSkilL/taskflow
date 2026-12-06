@@ -8,6 +8,7 @@ import { errorHandler, notFound } from './middlewares/errorHandler';
 import adminRoutes from './routes/admin.routes';
 import authRoutes from './routes/auth.routes';
 import notificationRoutes from './routes/notification.routes';
+import pushRoutes from './routes/push.routes';
 import taskRoutes from './routes/task.routes';
 
 const app = express();
@@ -64,6 +65,7 @@ app.use(['/api/auth/forgot-password', '/api/auth/reset-password'], resetLimiter)
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use(notFound);

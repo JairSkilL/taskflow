@@ -22,6 +22,8 @@ export interface UserPreferences {
   notifyOverdue: boolean;
   notifyPending: boolean;
   notifyCompleted: boolean;
+  notifyHour: boolean;
+  notifyTenMin: boolean;
 }
 
 export interface User {
@@ -85,7 +87,7 @@ export interface TaskInput {
   dueTime: string | null;
 }
 
-export type NotificationType = 'deadline' | 'overdue' | 'pending' | 'completed';
+export type NotificationType = 'deadline' | 'overdue' | 'pending' | 'completed' | 'soon60' | 'soon10';
 
 export interface AppNotification {
   id: string;

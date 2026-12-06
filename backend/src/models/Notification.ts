@@ -1,6 +1,6 @@
 import { Schema, Types, model } from 'mongoose';
 
-export const NOTIFICATION_TYPES = ['deadline', 'overdue', 'pending', 'completed'] as const;
+export const NOTIFICATION_TYPES = ['deadline', 'overdue', 'pending', 'completed', 'soon60', 'soon10'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export interface INotification {
@@ -17,6 +17,8 @@ export interface INotification {
     count?: number;
   };
   read: boolean;
+  /** Ya se envió como notificación push (evita repetirla) */
+  pushed?: boolean;
   createdAt: Date;
 }
 
@@ -32,6 +34,7 @@ const notificationSchema = new Schema<INotification>({
     count: Number,
   },
   read: { type: Boolean, default: false },
+  pushed: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });
 

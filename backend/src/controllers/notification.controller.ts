@@ -4,13 +4,13 @@ import { Notification } from '../models/Notification';
 import { syncNotifications } from '../services/notification.service';
 import { AppError } from '../utils/AppError';
 import { asyncHandler } from '../utils/asyncHandler';
-import { resolveToday } from '../utils/dates';
+import { resolveNow, resolveToday } from '../utils/dates';
 import { toPublicNotification } from '../utils/serializers';
 
-/** GET /api/notifications?today=YYYY-MM-DD — genera los avisos pendientes y devuelve los últimos 50 */
+/** GET /api/notifications?today=YYYY-MM-DD&now=HH:MM — genera los avisos pendientes y devuelve los últimos 50 */
 export const listNotifications = asyncHandler(async (req, res) => {
   const userId = getUserId(req);
-  await syncNotifications(userId, resolveToday(req.query.today));
+  await syncNotifications(userId, resolveToday(req.query.today), resolveNow(req.query.now));
 
   const user = new Types.ObjectId(userId);
   const [items, unread] = await Promise.all([

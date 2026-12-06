@@ -7,6 +7,12 @@ export function toISODate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Hora local "HH:MM" */
+export function nowHHMM(): string {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function todayISO(): string {
   return toISODate(new Date());
 }

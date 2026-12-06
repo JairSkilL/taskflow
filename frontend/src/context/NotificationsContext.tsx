@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getErrorMessage, notificationsApi } from '@/lib/api';
-import { todayISO } from '@/lib/dates';
-import { browserAlerts, notificationText } from '@/lib/notifications';
+import { nowHHMM, todayISO } from '@/lib/dates';
+import { browserAlerts, notificationText, playAlertSound, showSystemNotification } from '@/lib/notifications';
 import type { AppNotification } from '@/lib/types';
 import { useToast } from './ToastContext';
 
@@ -21,7 +21,8 @@ interface NotificationsValue {
 
 const NotificationsContext = createContext<NotificationsValue | null>(null);
 
-const POLL_MS = 60_000;
+// Cada 30 s: así el aviso de "10 minutos antes" llega con menos de medio minuto de retraso
+const POLL_MS = 30_000;
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { notify } = useToast();
@@ -33,16 +34,27 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await notificationsApi.list(todayISO());
+      const res = await notificationsApi.list(todayISO(), nowHHMM());
       const list = res.data.notifications;
 
       // Avisos nuevos desde la última consulta -> aviso del navegador (si está activado)
       if (seen.current) {
         const fresh = list.filter((n) => !n.read && !seen.current!.has(n.id));
-        if (fresh.length && browserAlerts.enabled()) {
+        if (fresh.length) {
+          // Un solo sonido por tanda; el más urgente manda
+          const urgent = fresh.find((n) => n.type === 'soon10') ?? fresh.find((n) => n.type === 'soon60') ?? fresh[0];
+          playAlertSound(urgent.type);
           fresh.slice(0, 3).forEach((n) => {
             const text = notificationText(n);
-            new Notification('TaskFlow', { body: [text.title, text.task, text.detail].filter(Boolean).join('\n'), tag: n.id });
+            if (n.type === 'soon10' || n.type === 'soon60') notify(`${text.title}: ${text.task ?? ''}`, 'info');
+            if (browserAlerts.enabled()) {
+              void showSystemNotification({
+                title: text.title,
+                body: [text.task, text.detail].filter(Boolean).join('\n'),
+                tag: n.id,
+                kind: n.type,
+              });
+            }
           });
         }
       }
@@ -55,13 +67,20 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [notify]);
 
-  // Consulta al entrar y luego cada minuto
+  // Consulta al entrar, cada 30 s y apenas el usuario vuelve a la app (el celular pausa los temporizadores)
   useEffect(() => {
     void load();
     const id = setInterval(load, POLL_MS);
-    return () => clearInterval(id);
+    const onVisible = () => document.visibilityState === 'visible' && void load();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [load]);
 
   const refresh = useCallback(() => {

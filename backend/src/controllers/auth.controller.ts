@@ -200,24 +200,19 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   const safeName = firstName.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   if (mailerConfigured()) {
-  if (!user.email) {
+    try {
+      await sendMail({
+        to: user.email,
+        subject: 'Restablece tu contraseña de TaskFlow',
+        text: `Hola ${firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Abre este enlace para crear una nueva (vence en ${RESET_MINUTES} minutos):\n\n${link}\n\nSi no fuiste tú, ignora este correo; tu contraseña no cambiará.`,
+        html: `<p>Hola ${safeName}:</p><p>Recibimos una solicitud para restablecer tu contraseña de TaskFlow.</p><p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#16171b;color:#fff;border-radius:8px;text-decoration:none">Crear nueva contraseña</a></p><p>El enlace vence en ${RESET_MINUTES} minutos. Si no fuiste tú, ignora este correo.</p>`,
+      });
+    } catch (error) {
+      console.error('No se pudo enviar el correo de recuperación:', error);
+    }
     res.json({ success: true, message: GENERIC_RESET_MESSAGE, data: null });
     return;
   }
-
-  try {
-    await sendMail({
-      to: user.email,
-      subject: 'Restablece tu contraseña de TaskFlow',
-      text: `Hola ${firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Abre este enlace para crear una nueva (vence en ${RESET_MINUTES} minutos):\n\n${link}\n\nSi no fuiste tú, ignora este correo; tu contraseña no cambiará.`,
-      html: `<p>Hola ${safeName}:</p><p>Recibimos una solicitud para restablecer tu contraseña de TaskFlow.</p><p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#16171b;color:#fff;border-radius:8px;text-decoration:none">Crear nueva contraseña</a></p><p>El enlace vence en ${RESET_MINUTES} minutos. Si no fuiste tú, ignora este correo.</p>`,
-    });
-  } catch (error) {
-    console.error('No se pudo enviar el correo de recuperación:', error);
-  }
-  res.json({ success: true, message: GENERIC_RESET_MESSAGE, data: null });
-  return;
-}
 
   // Sin SMTP configurado: solo en desarrollo se muestra el enlace para poder probar el flujo
   if (env.isProduction) {

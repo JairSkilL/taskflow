@@ -102,7 +102,7 @@ function UserMenu() {
       {confirm && (
         <ConfirmDialog
           title="Cerrar sesión"
-          message="Tendrás que ingresar tu número de celular (o correo) y contraseña para volver a entrar."
+          message="Tendrás que ingresar tu correo y contraseña para volver a entrar."
           confirmLabel="Cerrar sesión"
           onConfirm={async () => {
             setConfirm(false);

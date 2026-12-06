@@ -20,6 +20,8 @@ export function toPublicUser(user: HydratedDocument<IUser>) {
       notifyOverdue: p.notifyOverdue ?? true,
       notifyPending: p.notifyPending ?? true,
       notifyCompleted: p.notifyCompleted ?? true,
+      notifyHour: p.notifyHour ?? true,
+      notifyTenMin: p.notifyTenMin ?? true,
     },
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

@@ -150,9 +150,17 @@ export const tasksApi = {
     request<TaskPayload>(`/tasks/${id}/attachments/${attId}`, json('DELETE')),
 };
 
+export const pushApi = {
+  key: () => request<{ enabled: boolean; publicKey: string | null }>('/push/key'),
+  subscribe: (sub: { endpoint: string; keys: { p256dh: string; auth: string }; timeZone: string }) =>
+    request<null>('/push/subscribe', json('POST', sub)),
+  unsubscribe: (endpoint: string) => request<null>('/push/unsubscribe', json('POST', { endpoint })),
+  test: () => request<{ sent: number }>('/push/test', json('POST')),
+};
+
 export const notificationsApi = {
-  list: (today: string) =>
-    request<{ notifications: AppNotification[]; unread: number }>(`/notifications?today=${today}`),
+  list: (today: string, now: string) =>
+    request<{ notifications: AppNotification[]; unread: number }>(`/notifications?today=${today}&now=${now}`),
   markRead: (id: string) => request<{ notification: AppNotification }>(`/notifications/${id}/read`, json('PATCH')),
   markAllRead: () => request<null>('/notifications/read-all', json('PATCH')),
   remove: (id: string) => request<{ id: string }>(`/notifications/${id}`, json('DELETE')),

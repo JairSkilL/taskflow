@@ -25,6 +25,12 @@ export const env = {
     .split(',')
     .map((url) => url.trim().replace(/\/$/, ''))
     .filter(Boolean),
+  /** Claves VAPID para notificaciones push (opcional; sin ellas solo hay avisos con la app abierta) */
+  vapid: {
+    publicKey: process.env.VAPID_PUBLIC_KEY?.trim() || '',
+    privateKey: process.env.VAPID_PRIVATE_KEY?.trim() || '',
+    subject: process.env.VAPID_SUBJECT?.trim() || 'mailto:admin@taskflow.app',
+  },
   /** Correo saliente para recuperar contraseña (opcional; sin SMTP, en desarrollo el enlace se muestra en consola) */
   smtp: {
     host: process.env.SMTP_HOST?.trim() || '',

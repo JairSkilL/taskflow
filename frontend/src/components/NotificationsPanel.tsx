@@ -15,6 +15,8 @@ const TYPE_ICON: Record<NotificationType, IconName> = {
   overdue: 'alert',
   pending: 'tasks',
   completed: 'checkCircle',
+  soon60: 'clock',
+  soon10: 'bell',
 };
 
 /** Campana con contador y panel de notificaciones */

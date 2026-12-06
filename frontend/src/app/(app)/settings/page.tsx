@@ -7,9 +7,20 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import Icon, { type IconName } from '@/components/Icon';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { authApi, getErrorMessage } from '@/lib/api';
+import { authApi, getErrorMessage, pushApi } from '@/lib/api';
 import { formatPhone } from '@/lib/phone';
-import { browserAlerts } from '@/lib/notifications';
+import {
+  browserAlerts,
+  deviceSupport,
+  disablePush,
+  enablePush,
+  hasPush,
+  playAlertSound,
+  showSystemNotification,
+  soundPref,
+  type DeviceSupport,
+} from '@/lib/notifications';
+import { isIOS, registerServiceWorker, useInstallPrompt } from '@/lib/pwa';
 import type { UserPreferences } from '@/lib/types';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
@@ -22,6 +33,8 @@ const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
 ];
 
 const NOTICE_OPTIONS: { key: keyof UserPreferences; label: string; hint: string }[] = [
+  { key: 'notifyHour', label: '1 hora antes de que venza', hint: 'Un aviso cuando falta una hora para la hora límite de una tarea.' },
+  { key: 'notifyTenMin', label: '10 minutos antes de que venza', hint: 'Una alerta con sonido cuando faltan 10 minutos. Si la tarea solo tiene fecha, vence a las 11:59 p. m.' },
   { key: 'notifyDeadline', label: 'Fecha límite cercana', hint: 'Cuando una tarea vence hoy o mañana.' },
   { key: 'notifyOverdue', label: 'Tareas atrasadas', hint: 'Cuando una tarea pendiente ya pasó su fecha.' },
   { key: 'notifyPending', label: 'Resumen de pendientes', hint: 'Un aviso al día con cuántas actividades te faltan.' },
@@ -59,15 +72,22 @@ export default function SettingsPage() {
   const { notify } = useToast();
   const [theme, setTheme] = useState<ThemeChoice>('system');
   const [browser, setBrowser] = useState(false);
-  const [browserSupported, setBrowserSupported] = useState(true);
+  const [support, setSupport] = useState<DeviceSupport>('ready');
+  const [permission, setPermission] = useState<string>('default');
+  const [sound, setSound] = useState(true);
+  const [testing, setTesting] = useState(false);
+  const { canInstall, install } = useInstallPrompt();
   const [saving, setSaving] = useState<keyof UserPreferences | null>(null);
   const [confirmLogout, setConfirmLogout] = useState(false);
 
   useEffect(() => {
     document.title = 'Configuración · TaskFlow';
     setTheme(readTheme());
-    setBrowserSupported(browserAlerts.supported());
+    setSupport(deviceSupport());
+    setPermission(browserAlerts.permission());
     setBrowser(browserAlerts.supported() && browserAlerts.enabled());
+    setSound(soundPref.enabled());
+    void registerServiceWorker();
   }, []);
 
   function chooseTheme(next: ThemeChoice) {
@@ -105,16 +125,53 @@ export default function SettingsPage() {
     if (!value) {
       browserAlerts.set(false);
       setBrowser(false);
+      await disablePush();
       return;
     }
-    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-    if (permission !== 'granted') {
-      notify('El navegador bloqueó las notificaciones. Actívalas en los permisos del sitio.', 'error');
+    // El permiso se pide directamente al tocar el interruptor (iPhone lo exige así)
+    const result = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    setPermission(result);
+    if (result !== 'granted') {
+      notify(
+        isIOS()
+          ? 'Los avisos están bloqueados. Actívalos en Ajustes del iPhone > Notificaciones > TaskFlow.'
+          : 'Los avisos están bloqueados. Actívalos en los permisos del sitio.',
+        'error',
+      );
       return;
     }
     browserAlerts.set(true);
     setBrowser(true);
-    notify('Te avisaremos también fuera de TaskFlow');
+    const push = await enablePush();
+    notify(push ? 'Listo: te avisaremos aunque TaskFlow esté cerrada' : 'Avisos activados mientras TaskFlow esté abierta');
+  }
+
+  function toggleSound(value: boolean) {
+    soundPref.set(value);
+    setSound(value);
+    if (value) playAlertSound('soon60');
+  }
+
+  async function testAlert() {
+    setTesting(true);
+    playAlertSound('soon10');
+    try {
+      if (await hasPush()) {
+        await pushApi.test();
+      } else {
+        await showSystemNotification({
+          title: '¡Quedan 10 minutos!',
+          body: 'Así se verá el aviso de una tarea próxima a vencer.',
+          tag: `test-${Date.now()}`,
+          kind: 'soon10',
+        });
+      }
+      notify('Aviso de prueba enviado', 'info');
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    } finally {
+      setTesting(false);
+    }
   }
 
   if (!user) return null;
@@ -176,18 +233,69 @@ export default function SettingsPage() {
               />
             </li>
           ))}
+        </ul>
+      </section>
+
+      <section className="panel settings-block">
+        <div className="settings-head">
+          <h2>Este dispositivo</h2>
+          <p className="muted">Avisos con sonido en la barra de notificaciones de tu celular o computador.</p>
+        </div>
+
+        {support === 'needs-install' && (
+          <div className="install-guide" role="note">
+            <strong>En iPhone, primero instala TaskFlow</strong>
+            <p>Apple solo permite avisos a las apps que están en la pantalla de inicio. Hazlo una vez:</p>
+            <ol>
+              <li>
+                Abre esta página en <b>Safari</b> y toca <b>Compartir</b> <span className="share-glyph" aria-hidden>⬆︎</span> (abajo en el centro).
+              </li>
+              <li>
+                Elige <b>Añadir a pantalla de inicio</b> y toca <b>Añadir</b>.
+              </li>
+              <li>Abre TaskFlow desde su nuevo ícono, entra a Configuración y activa los avisos.</li>
+            </ol>
+            <small>Necesitas iOS 16.4 o más reciente. Después de activarlos, TaskFlow aparecerá en Ajustes &gt; Notificaciones.</small>
+          </div>
+        )}
+
+        {support === 'unsupported' && (
+          <p className="muted settings-note">Este navegador no admite avisos del sistema. Prueba con Chrome o Safari actualizados.</p>
+        )}
+
+        <ul className="settings-list">
           <li>
             <div>
-              <strong>Avisos del navegador</strong>
+              <strong>Avisos en el dispositivo</strong>
               <span className="muted">
-                {browserSupported
-                  ? 'Muestra los avisos nuevos aunque estés en otra pestaña.'
-                  : 'Tu navegador no admite notificaciones.'}
+                {permission === 'denied'
+                  ? isIOS()
+                    ? 'Están bloqueados. Actívalos en Ajustes del iPhone > Notificaciones > TaskFlow.'
+                    : 'Están bloqueados. Actívalos en los permisos del sitio (el candado junto a la dirección).'
+                  : 'Te avisa 1 hora y 10 minutos antes, aunque estés en otra app.'}
               </span>
             </div>
-            <Switch checked={browser} onChange={toggleBrowser} label="Avisos del navegador" disabled={!browserSupported} />
+            <Switch checked={browser} onChange={toggleBrowser} label="Avisos en el dispositivo" disabled={support !== 'ready' || permission === 'denied'} />
+          </li>
+          <li>
+            <div>
+              <strong>Sonido</strong>
+              <span className="muted">Un tono dentro de TaskFlow cuando llega un aviso. Los avisos del sistema usan el sonido de tu celular.</span>
+            </div>
+            <Switch checked={sound} onChange={toggleSound} label="Sonido de avisos" />
           </li>
         </ul>
+
+        <div className="settings-actions">
+          <button type="button" className="btn btn-outline btn-sm" onClick={testAlert} disabled={testing}>
+            <Icon name="bell" size={15} /> Probar aviso
+          </button>
+          {canInstall && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={install}>
+              <Icon name="download" size={15} /> Instalar TaskFlow
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="panel settings-block">

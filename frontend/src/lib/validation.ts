@@ -121,15 +121,4 @@ export function validateTask(title: string, description: string) {
     title: !title.trim() ? 'Escribe un nombre para la tarea' : title.trim().length > 100 ? 'Máximo 100 caracteres' : undefined,
     description: description.trim().length > 500 ? 'Máximo 500 caracteres' : undefined,
   });
-} 
-export function formatDate(value?: string | Date | null): string {
-  if (!value) return '';
-  const parsed = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '';
-
-  return parsed.toLocaleDateString('es-PE', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
 }

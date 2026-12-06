@@ -1,10 +1,12 @@
 import { env } from './config/env';
 import { connectDB, disconnectDB } from './config/db';
 import app from './app';
+import { startPushScheduler } from './services/push.service';
 
 async function bootstrap() {
   try {
     await connectDB();
+    startPushScheduler();
     const server = app.listen(env.port, () => {
       console.log(`🚀 API de TaskFlow escuchando en http://localhost:${env.port}/api (${env.nodeEnv})`);
     });

@@ -133,7 +133,7 @@ export default function LoginPage() {
       </a>
 
       <p className="auth-switch">
-        ¿Aún no tienes cuenta? <Link href="/register">Crea una</Link>
+        ¿Aún no tienes cuenta? <Link href="/register">Crea una cuenta nueva aquí.</Link>
       </p>
     </AuthLayout>
   );

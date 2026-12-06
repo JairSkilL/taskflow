@@ -11,6 +11,8 @@ export interface UserPreferences {
   notifyOverdue: boolean; // tareas atrasadas
   notifyPending: boolean; // resumen diario de pendientes
   notifyCompleted: boolean; // al completar una tarea
+  notifyHour: boolean; // 1 hora antes de que venza
+  notifyTenMin: boolean; // 10 minutos antes de que venza
 }
 
 export interface IUser {
@@ -56,6 +58,8 @@ const userSchema = new Schema<IUser>(
       notifyOverdue: { type: Boolean, default: true },
       notifyPending: { type: Boolean, default: true },
       notifyCompleted: { type: Boolean, default: true },
+      notifyHour: { type: Boolean, default: true },
+      notifyTenMin: { type: Boolean, default: true },
     },
     resetPasswordHash: { type: String, default: null, select: false, index: true },
     resetPasswordExpires: { type: Date, default: null, select: false },

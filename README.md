@@ -4,6 +4,8 @@ Aplicación web **Full Stack** para la gestión personal de tareas. Cada usuario
 
 ### Funcionalidades
 - **Registro con número de celular** (obligatorio; el correo es opcional) con **selector de país** (bandera y prefijo: Perú +51, Chile +56, Argentina +54 9, México +52 y más; el número se guarda en formato internacional) e **inicio de sesión con celular o correo**, con validación, contraseñas cifradas con bcrypt y sesión con JWT. Medidor de **fortaleza de contraseña** al registrarse, opción **Recordarme** (sesión de 30 días; sin marcarla, la sesión se cierra al cerrar el navegador) y **recuperar contraseña** de dos formas: **por WhatsApp** (el usuario escribe al administrador con un enlace `wa.me` gratuito) o por correo con un enlace de un solo uso que vence en 30 minutos.
+- **Avisos antes de vencer**: una notificación **1 hora antes** y una alerta **10 minutos antes** (con sonido y vibración) de la hora límite de cada tarea. Si la tarea solo tiene fecha, se toma como vencimiento las 11:59 p. m. Aparecen en el panel de notificaciones y en la barra de notificaciones del celular.
+- **App instalable (PWA)** para iPhone y Android: ícono propio, pantalla completa y avisos con la app cerrada (push).
 - **Panel de administración** (solo rol `admin`): buscar usuarios por celular o nombre, **generar una clave temporal** de un solo uso (se muestra una sola vez, con botón Copiar y Enviar por WhatsApp) y **activar/desactivar** cuentas. Quien entra con una clave temporal debe **crear su propia contraseña** antes de usar la app.
 - **Barra superior**: buscador global (Ctrl+K), botón **Crear**, panel de **notificaciones** y menú de perfil con foto.
 - **Dashboard**: total, pendientes (y vencidas), completadas, progreso, gráfico de productividad con selector **Semana / Mes / Año**, **racha** de días seguidos completando tareas, avance por categoría y próximas fechas límite.
@@ -157,6 +159,18 @@ Pasa si tu base de datos se creó con una versión anterior, cuando el correo er
 
 ---
 
+### 📱 Instalar TaskFlow en el celular y activar avisos
+
+**iPhone (iOS 16.4 o superior)** – Apple solo permite avisos y aparecer en *Ajustes* a las apps instaladas:
+1. Abre la página en **Safari** → botón **Compartir** → **Añadir a pantalla de inicio**.
+2. Abre TaskFlow desde el ícono nuevo → **Configuración** → **Este dispositivo** → activa **Avisos en el dispositivo** y acepta el permiso.
+3. Desde ese momento TaskFlow aparece en *Ajustes → Notificaciones*.
+
+**Android (Chrome)** – menú ⋮ → **Instalar app** (o el botón *Instalar TaskFlow* en Configuración) y luego activa los avisos igual que arriba.
+
+> Los avisos **con la app cerrada** necesitan que el servidor tenga claves VAPID. Genera el par una sola vez con `npm run vapid` (en `backend`), pega las 3 líneas `VAPID_*` en `backend/.env` y reinicia. Sin ellas los avisos funcionan igual, pero solo mientras TaskFlow esté abierta o en segundo plano reciente.
+> La web debe abrirse por **HTTPS** (al publicarla en Vercel/Render ya lo es). En `localhost` los avisos funcionan en el computador, pero el celular exige HTTPS.
+
 ## 🔌 API REST
 
 Base: `http://localhost:4000/api` · Formato de respuesta: `{ success, message?, data }`
@@ -202,6 +216,16 @@ Base: `http://localhost:4000/api` · Formato de respuesta: `{ success, message?,
 | PATCH | `/notifications/read-all` | Marcar todas como leídas |
 | DELETE | `/notifications/:id` | Eliminar un aviso |
 | DELETE | `/notifications` | Borrar las leídas |
+
+### Push (requieren token)
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/push/key` | Clave pública VAPID y si el servidor tiene push activo |
+| POST | `/push/subscribe` | Registra este dispositivo `{ endpoint, keys, timeZone }` |
+| POST | `/push/unsubscribe` | Quita el dispositivo `{ endpoint }` |
+| POST | `/push/test` | Envía un aviso de prueba a tus dispositivos |
+
+`GET /notifications` ahora acepta `now=HH:MM` (hora local del usuario) para generar los avisos `soon60` y `soon10`.
 
 ### Administración (requieren token de un usuario con rol `admin`)
 | Método | Ruta | Descripción |

@@ -106,6 +106,8 @@ export const preferencesSchema = z
     notifyOverdue: z.boolean().optional(),
     notifyPending: z.boolean().optional(),
     notifyCompleted: z.boolean().optional(),
+    notifyHour: z.boolean().optional(),
+    notifyTenMin: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'Envía al menos una preferencia' });
 

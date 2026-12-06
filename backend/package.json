@@ -9,6 +9,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "make-admin": "tsx src/scripts/makeAdmin.ts",
+    "vapid": "tsx src/scripts/generateVapid.ts",
     "typecheck": "tsc --noEmit"
   },
   "engines": {
@@ -25,6 +26,7 @@
     "mongoose": "^8.9.5",
     "multer": "^2.0.2",
     "nodemailer": "^6.9.16",
+    "web-push": "^3.6.7",
     "zod": "^3.24.1"
   },
   "devDependencies": {
@@ -35,6 +37,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.0",
     "@types/nodemailer": "^6.4.17",
+    "@types/web-push": "^3.6.4",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
   }
