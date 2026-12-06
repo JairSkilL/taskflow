@@ -197,12 +197,14 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
   const link = `${env.clientUrls[0]}/reset-password?token=${token}`;
   const firstName = user.name.split(' ')[0];
-  const safeName = firstName.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const safeName = firstName.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); 
 
-  if (mailerConfigured()) {
+  const recipient = user.email;
+
+  if (recipient && mailerConfigured()) {
     try {
       await sendMail({
-        to: user.email,
+        to: recipient,
         subject: 'Restablece tu contraseña de TaskFlow',
         text: `Hola ${firstName}:\n\nRecibimos una solicitud para restablecer tu contraseña. Abre este enlace para crear una nueva (vence en ${RESET_MINUTES} minutos):\n\n${link}\n\nSi no fuiste tú, ignora este correo; tu contraseña no cambiará.`,
         html: `<p>Hola ${safeName}:</p><p>Recibimos una solicitud para restablecer tu contraseña de TaskFlow.</p><p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#16171b;color:#fff;border-radius:8px;text-decoration:none">Crear nueva contraseña</a></p><p>El enlace vence en ${RESET_MINUTES} minutos. Si no fuiste tú, ignora este correo.</p>`,
